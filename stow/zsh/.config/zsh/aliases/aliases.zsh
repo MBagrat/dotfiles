@@ -58,7 +58,16 @@ alias aenv="anyenv"
 alias xcode="open -a Xcode"
 alias cssh="pbcopy < $HOME/.ssh/id_ed25519.pub"
 alias assh="ssh-add --apple-use-keychain ~/.ssh/id_ed25519"
-alias buc="brew update && brew bundle --global && brew bundle cleanup --global --force && brew upgrade --force"
+alias buc="brew update && brew bundle --global --no-upgrade --verbose && brew bundle cleanup --global --force && brew upgrade --force"
+# Install/update kubectl + minikube official binaries (Homebrew has no Intel bottles, builds from source)
+kube-up() {
+  local arch=${$(uname -m)/x86_64/amd64} bin=$HOME/.local/bin
+  local k8s=$(curl -fsSL https://dl.k8s.io/release/stable.txt) || return
+  curl -fSLo $bin/kubectl.new "https://dl.k8s.io/release/$k8s/bin/darwin/$arch/kubectl" &&
+    curl -fSLo $bin/minikube.new "https://storage.googleapis.com/minikube/releases/latest/minikube-darwin-$arch" &&
+    chmod +x $bin/{kubectl,minikube}.new &&
+    mv $bin/kubectl.new $bin/kubectl && mv $bin/minikube.new $bin/minikube
+}
 # alias reset-doc="defaults write com.apple.dock ResetLaunchPad -bool true; killall Dock"
 alias reset-doc="sudo find 2>/dev/null /private/var/folders/ -type d -name com.apple.dock.launchpad -exec rm -rf {} +; killall Dock"
 alias fix-kitty-icon="rm /var/folders/*/*/*/com.apple.dock.iconcache; killall Dock"
@@ -71,7 +80,7 @@ alias kc-sd="kc.sh start-dev"
 alias mbb="cd $HOME/Workspace/personal/projects/development/mbagrat-blog"
 alias oo="cd $HOME/Workspace/personal/obsidian/my-second-brain"
 
-# Artifactory Environment Variables 
+# Artifactory Environment Variables
 alias load_artifactory_creds='set_artifactory_env'
 
 set_artifactory_env() {
@@ -92,7 +101,7 @@ unset_artifactory_env() {
     echo "Artifactory credentials removed successfully."
 }
 
-# AI Environment Variables 
+# AI Environment Variables
 alias load_ai_env='set_ai_env'
 
 set_ai_env() {
