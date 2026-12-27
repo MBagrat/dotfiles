@@ -76,7 +76,6 @@ nvim/plugged
 ### Custom configs
 # *.lock.json
 Brewfile.lock.json
-lazy-lock.json
 .gitconfig-work-bank
 
 # log file
