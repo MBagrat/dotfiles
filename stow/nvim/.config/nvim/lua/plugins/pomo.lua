@@ -1,13 +1,20 @@
+-- pomo.nvim: Pomodoro timers (:TimerStart 25m Work, :TimerRepeat, :TimerSession).
+--
+-- Notifications go through vim.notify, i.e. LazyVim's Snacks notifier; adding
+-- nvim-notify would only introduce a second notification system.
+
 return {
   "epwalsh/pomo.nvim",
-  version = "*", -- Recommended, use latest release instead of latest commit
-  lazy = true,
-  cmd = { "TimerStart", "TimerRepeat", "TimerSession" },
-  dependencies = {
-    -- Optional, but highly recommended if you want to use the "Default" timer
-    "rcarriga/nvim-notify",
+  version = "*", -- Latest release instead of the latest commit.
+  cmd = {
+    "TimerStart",
+    "TimerRepeat",
+    "TimerSession",
+    "TimerStop",
+    "TimerPause",
+    "TimerResume",
+    "TimerShow",
+    "TimerHide",
   },
-  opts = {
-    -- See below for full list of options 👇
-  },
+  opts = {},
 }
