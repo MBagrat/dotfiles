@@ -96,3 +96,14 @@ if command -v sesh >/dev/null 2>&1; then
   source $_sesh_completion
   compdef _sesh sesh
 fi
+
+# herdr completion — cached to avoid spawning herdr on every shell start
+_herdr_completion="${XDG_CACHE_HOME:-$HOME/.cache}/zsh/completions/_herdr"
+if command -v herdr >/dev/null 2>&1; then
+  if [[ ! -f $_herdr_completion || $_herdr_completion -ot $(command -v herdr) ]]; then
+    mkdir -p "${XDG_CACHE_HOME:-$HOME/.cache}/zsh/completions"
+    herdr completion zsh >$_herdr_completion
+  fi
+  source $_herdr_completion
+  compdef _herdr herdr
+fi
