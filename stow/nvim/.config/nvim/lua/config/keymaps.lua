@@ -1,3 +1,7 @@
--- Keymaps are automatically loaded on the VeryLazy event
--- Default keymaps that are always set: https://github.com/LazyVim/LazyVim/blob/main/lua/lazyvim/config/keymaps.lua
--- Add any additional keymaps here
+-- Global keymaps, loaded automatically on the VeryLazy event.
+--
+-- Add keymaps here only when they belong to no plugin; plugin keymaps live in
+-- that plugin's `keys` spec under lua/plugins/.
+--
+-- LazyVim's default keymaps, which are always set:
+-- https://github.com/LazyVim/LazyVim/blob/main/lua/lazyvim/config/keymaps.lua
