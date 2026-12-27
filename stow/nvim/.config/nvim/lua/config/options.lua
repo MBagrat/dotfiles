@@ -1,43 +1,44 @@
--- Only deviations from LazyVim / Neovim defaults live here.
--- LazyVim defaults: https://github.com/LazyVim/LazyVim/blob/main/lua/lazyvim/config/options.lua
+-- Editor options: only deviations from the LazyVim and Neovim defaults.
+--
+-- LazyVim defaults:
+-- https://github.com/LazyVim/LazyVim/blob/main/lua/lazyvim/config/options.lua
 
-vim.opt.cmdheight = 0
-vim.opt.scrolloff = 10 -- LazyVim: 4
-vim.opt.title = true
-vim.opt.breakindent = true
-vim.opt.inccommand = "split" -- LazyVim: "nosplit"
-vim.opt.splitkeep = "cursor" -- LazyVim: "screen"
-vim.opt.mouse = "nicr" -- LazyVim: "a" (no mouse in visual mode)
+-- vim.opt accepts plain values in assignments, but Neovim's type annotations
+-- only allow vim.Option objects there.
+---@diagnostic disable: assign-type-mismatch
+local opt = vim.opt
 
-vim.opt.colorcolumn = "120"
-vim.opt.textwidth = 120
+-- UI.
+opt.cmdheight = 0
+opt.scrolloff = 10 -- LazyVim: 4.
+opt.title = true
+opt.breakindent = true
+opt.inccommand = "split" -- LazyVim: "nosplit".
+opt.splitkeep = "cursor" -- LazyVim: "screen".
+opt.mouse = "nicr" -- LazyVim: "a" (no mouse in visual mode).
+opt.colorcolumn = "120"
 
-vim.opt.shiftwidth = 4 -- LazyVim: 2
-vim.opt.tabstop = 4 -- LazyVim: 2
-vim.opt.expandtab = true
+-- Text: comments hard-wrap at 120, matching the colorcolumn; code does not.
+-- Removing "t" from formatoptions stops LazyVim's "jcroqlnt" from wrapping
+-- code lines too.
+opt.textwidth = 120
+opt.formatoptions:remove("t")
 
-vim.opt.path:append({ "**" })
-vim.opt.wildignore:append({ "*/node_modules/*" })
+-- Indentation: 4 spaces (LazyVim: 2; expandtab is already on).
+opt.shiftwidth = 4
+opt.tabstop = 4
 
--- Providers
+-- :find searches recursively, excluding node_modules.
+opt.path:append("**")
+opt.wildignore:append("*/node_modules/*")
 
--- Disable providers
-vim.g.loaded_perl_provider = 0
-vim.g.loaded_ruby_provider = 0
+-- No zsh treesitter parser exists; the bash parser covers most zsh syntax.
+vim.treesitter.language.register("bash", "zsh")
 
--- Node.js provider (nodenv) — the shim avoids forking `nodenv prefix` on
--- every startup
-local node_host = vim.fn.expand("$HOME") .. "/.anyenv/envs/nodenv/shims/neovim-node-host"
-if vim.fn.executable(node_host) == 1 then
-  vim.g.node_host_prog = node_host
-else
-  vim.g.loaded_node_provider = 0
-end
-
--- Python provider (pyenv)
-local py_host = vim.fn.expand("$HOME") .. "/.anyenv/envs/pyenv/shims/python"
-if vim.fn.executable(py_host) == 1 then
-  vim.g.python3_host_prog = py_host
-else
-  vim.g.loaded_python3_provider = 0
+-- Providers: no installed plugin is a remote plugin (there is no
+-- rplugin.vim), so none needs a Node, Python, Perl or Ruby host. Re-enable
+-- one (and point node_host_prog / python3_host_prog at it) if a plugin ever
+-- requires it.
+for _, p in ipairs({ "node", "perl", "python3", "ruby" }) do
+  vim.g["loaded_" .. p .. "_provider"] = 0
 end
