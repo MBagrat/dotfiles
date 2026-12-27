@@ -1,6 +1,13 @@
--- Branch review and PR workflow on top of gitsigns/lazygit: diffview for
--- whole-branch diffs and merge conflicts, octo for GitHub PR review (needs
--- the gh CLI authenticated)
+-- diffview.nvim: whole-branch diffs, file history and merge-conflict resolution.
+--
+-- Complements gitsigns and lazygit. GitHub pull-request review (octo.nvim)
+-- comes from the LazyVim `util.octo` extra, which already maps
+-- <leader>gp/gP/gi/gI and uses the Snacks picker, so no separate octo spec or
+-- fzf-lua is needed here.
+
+-- Diffview ships no close key; `q` closes it from the diff, file and history panes.
+local close = { "n", "q", "<cmd>DiffviewClose<cr>", { desc = "Close Diffview" } }
+
 return {
   {
     "sindrets/diffview.nvim",
@@ -9,17 +16,16 @@ return {
       { "<leader>gv", "<cmd>DiffviewOpen<cr>", desc = "Diffview (working tree)" },
       { "<leader>gV", "<cmd>DiffviewFileHistory %<cr>", desc = "File history (Diffview)" },
     },
-    opts = {},
-  },
-  {
-    "pwntester/octo.nvim",
-    cmd = "Octo",
-    dependencies = { "nvim-lua/plenary.nvim", "ibhagwan/fzf-lua" },
-    keys = {
-      { "<leader>gp", "<cmd>Octo pr list<cr>", desc = "Pull requests (Octo)" },
-    },
     opts = {
-      picker = "fzf-lua",
+      keymaps = {
+        view = { close },
+        file_panel = { close },
+        file_history_panel = { close },
+      },
     },
   },
+
+  -- `util.octo` maps <leader>gS to Octo search, shadowing the Snacks picker's
+  -- Git Stash. `:Octo search` remains available.
+  { "pwntester/octo.nvim", optional = true, keys = { { "<leader>gS", false } } },
 }
