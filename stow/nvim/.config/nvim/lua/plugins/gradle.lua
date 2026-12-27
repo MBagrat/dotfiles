@@ -1,5 +1,23 @@
--- Gradle task/dependency explorer; complements the raw bootRun/test keymaps
--- in spring.lua for browsing multimodule projects
+-- gradle.nvim: Gradle task and dependency explorer.
+--
+-- Complements the bootRun/test keymaps in spring.lua when browsing
+-- multimodule projects.
+
+--- Gradle executable for the project in the current working directory.
+---
+--- The plugin always runs `gradle_executable` (default: the global Homebrew
+--- gradle) with `-p <project>`, which can disagree with the version the
+--- project pins and spring.lua's keymaps use through ./gradlew. The path is
+--- absolute because the plugin does not set a job cwd.
+---@return string executable The project's gradlew, or the global `gradle`.
+local function gradle_executable()
+  local jvm = require("util.jvm")
+  local root = jvm.root(vim.uv.cwd())
+  local tool = root and jvm.tool(root)
+  -- Only the Gradle wrapper; Maven projects and wrapper-less ones use the global gradle.
+  return tool and tool.bin == "./gradlew" and vim.fs.joinpath(root, "gradlew") or "gradle"
+end
+
 return {
   "oclay1st/gradle.nvim",
   cmd = { "Gradle", "GradleExec", "GradleInit", "GradleFavorites" },
@@ -7,25 +25,16 @@ return {
   keys = {
     { "<leader>jg", "<cmd>Gradle<cr>", desc = "Gradle projects" },
     { "<leader>jG", "<cmd>GradleExec<cr>", desc = "Gradle exec command" },
-    { "<leader>ji", "<cmd>GradleInit<cr>", desc = "Gradle init project" },
-    { "<leader>jf", "<cmd>GradleFavorites<cr>", desc = "Gradle favorite commands" },
   },
-  opts = function()
-    -- default gradle_executable is the bare "gradle" on PATH, which can be a
-    -- different version than the project's wrapper (see spring.lua's same check)
-    local root = vim.fs.root(0, { "gradlew", "settings.gradle.kts", "settings.gradle" }) or vim.uv.cwd()
-    local wrapper = root .. "/gradlew"
-    local executable = vim.uv.fs_stat(wrapper) and wrapper or "gradle"
-    return {
-      gradle_executable = executable,
-      projects_view = {
-        custom_commands = {
-          { name = "clean", cmd_args = { "clean" }, description = "Clean build outputs" },
-          { name = "build", cmd_args = { "build" }, description = "Build the project" },
-          { name = "test", cmd_args = { "test" }, description = "Run tests" },
-          { name = "bootRun", cmd_args = { "bootRun" }, description = "Run the Spring Boot application" },
-        },
-      },
-    }
+  config = function(_, opts)
+    opts.gradle_executable = gradle_executable()
+    require("gradle").setup(opts)
+    -- Follow :cd and worktree switches.
+    vim.api.nvim_create_autocmd("DirChanged", {
+      group = vim.api.nvim_create_augroup("gradle_wrapper", { clear = true }),
+      callback = function()
+        require("gradle.config").options.gradle_executable = gradle_executable()
+      end,
+    })
   end,
 }
