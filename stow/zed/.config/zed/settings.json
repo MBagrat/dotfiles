@@ -1,13 +1,5 @@
 {
 	"base_keymap": "JetBrains",
-	"agent_servers": {
-		"claude-acp": {
-			"default_config_options": {
-				"mode": "default"
-			},
-			"type": "registry"
-		}
-	},
 	"project_panel": {
 		"dock": "left"
 	},
@@ -34,7 +26,7 @@
 	"theme": {
 		"mode": "system",
 		"light": "Tokyo Night Light",
-		"dark": "Tokyo Night Storm"
+		"dark": "Tokyo Night"
 	},
 	"icon_theme": {
 		"mode": "system",
@@ -60,25 +52,19 @@
 	"relative_line_numbers": "wrapped",
 	"auto_install_extensions": {
 		"make": true,
-		"terraform": true,
-		"ansible": true,
 		"dart": true,
 		"lua": true,
-		"ruby": true,
 		"toml": true,
 		"java": true,
-		"scala": true,
 		"kotlin": true,
 		"liquid": true,
 		"tmux": true,
 		"sql": true,
-		"git-firefly": true,
 		"dockerfile": true,
 		"docker-compose": true,
 		"tokyo-night": true,
 		"jetbrains-new-ui-icons": true,
-		"intellij-newui-theme": true,
-		"wakatime": true
+		"intellij-newui-theme": true
 	},
 	"tab_bar": {
 		"show": true,
