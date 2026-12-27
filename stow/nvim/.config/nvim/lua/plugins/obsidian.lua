@@ -1,72 +1,92 @@
+-- obsidian.nvim: Obsidian vault integration.
+--
+-- Uses the maintained community fork; upstream epwalsh/obsidian.nvim is
+-- archived. The vault path comes from $OBSIDIAN_VAULT (set in zsh exports).
+
+local VAULT = vim.fs.normalize(vim.env.OBSIDIAN_VAULT or "~/Workspace/personal/obsidian/my-second-brain")
+
+--- Lazy key spec that runs an `:Obsidian` subcommand.
+---@param lhs string Key sequence.
+---@param cmd string Obsidian subcommand.
+---@param desc string which-key description.
+---@param extra? table Extra key-spec fields, e.g. { mode = "v" } or { ft = "markdown" } for note-local actions.
+---@return table spec
+local function key(lhs, cmd, desc, extra)
+  return vim.tbl_extend("force", { lhs, "<cmd>Obsidian " .. cmd .. "<cr>", desc = desc }, extra or {})
+end
+
+local note = { ft = "markdown" }
+local selection = { mode = "v", ft = "markdown" }
+
 return {
-  -- Maintained community fork; upstream epwalsh/obsidian.nvim is archived
   "obsidian-nvim/obsidian.nvim",
-  version = "*", -- recommended, use latest release instead of latest commit
-  lazy = true,
-  ft = "markdown",
-  cmd = "Obsidian",
-  dependencies = {
-    "nvim-lua/plenary.nvim",
+  version = "*", -- Latest release instead of the latest commit.
+  -- Load for notes inside the vault only, not every Markdown file (e.g.
+  -- READMEs); the keys and command below still load it from anywhere.
+  event = {
+    "BufReadPre " .. VAULT .. "/*.md",
+    "BufNewFile " .. VAULT .. "/*.md",
   },
+  cmd = "Obsidian",
+  dependencies = { "nvim-lua/plenary.nvim" },
   keys = {
-    { "<leader>oo", "<cmd>Obsidian open<cr>", desc = "Open in Obsidian app", ft = "markdown" },
-    { "<leader>on", "<cmd>Obsidian new<cr>", desc = "New note" },
-    { "<leader>oN", "<cmd>Obsidian new_from_template<cr>", desc = "New note from template" },
-    { "<leader>oq", "<cmd>Obsidian quick_switch<cr>", desc = "Quick switch note" },
-    { "<leader>os", "<cmd>Obsidian search<cr>", desc = "Search notes" },
-    { "<leader>ot", "<cmd>Obsidian tags<cr>", desc = "Search tags" },
-    { "<leader>ob", "<cmd>Obsidian backlinks<cr>", desc = "Backlinks", ft = "markdown" },
-    { "<leader>ol", "<cmd>Obsidian links<cr>", desc = "Links in note", ft = "markdown" },
-    { "<leader>od", "<cmd>Obsidian today<cr>", desc = "Daily note (today)" },
-    { "<leader>oy", "<cmd>Obsidian yesterday<cr>", desc = "Daily note (yesterday)" },
-    { "<leader>oD", "<cmd>Obsidian dailies<cr>", desc = "Browse daily notes" },
-    { "<leader>oT", "<cmd>Obsidian template<cr>", desc = "Insert template", ft = "markdown" },
-    { "<leader>op", "<cmd>Obsidian paste_img<cr>", desc = "Paste image", ft = "markdown" },
-    { "<leader>or", "<cmd>Obsidian rename<cr>", desc = "Rename note (update links)", ft = "markdown" },
-    { "<leader>oc", "<cmd>Obsidian toggle_checkbox<cr>", desc = "Toggle checkbox", ft = "markdown" },
-    { "<leader>ox", "<cmd>Obsidian extract_note<cr>", mode = "v", desc = "Extract selection to note", ft = "markdown" },
-    { "<leader>ok", "<cmd>Obsidian link<cr>", mode = "v", desc = "Link selection to existing note", ft = "markdown" },
-    { "<leader>oK", "<cmd>Obsidian link_new<cr>", mode = "v", desc = "Link selection to new note", ft = "markdown" },
+    -- Vault-wide.
+    key("<leader>on", "new", "New note"),
+    key("<leader>oN", "new_from_template", "New note from template"),
+    key("<leader>oq", "quick_switch", "Quick switch note"),
+    key("<leader>os", "search", "Search notes"),
+    key("<leader>ot", "tags", "Search tags"),
+    key("<leader>od", "today", "Daily note (today)"),
+    key("<leader>oy", "yesterday", "Daily note (yesterday)"),
+    key("<leader>oD", "dailies", "Browse daily notes"),
+    -- Current note.
+    key("<leader>oo", "open", "Open in Obsidian app", note),
+    key("<leader>ob", "backlinks", "Backlinks", note),
+    key("<leader>ol", "links", "Links in note", note),
+    key("<leader>oT", "template", "Insert template", note),
+    key("<leader>op", "paste_img", "Paste image", note),
+    key("<leader>or", "rename", "Rename note (update links)", note),
+    key("<leader>oc", "toggle_checkbox", "Toggle checkbox", note),
+    -- Visual selection.
+    key("<leader>ox", "extract_note", "Extract selection to note", selection),
+    key("<leader>ok", "link", "Link selection to existing note", selection),
+    key("<leader>oK", "link_new", "Link selection to new note", selection),
   },
   opts = {
-    -- Use the new `:Obsidian <cmd>` subcommands; legacy :ObsidianToday-style
-    -- commands are removed in v4.0
+    -- `:Obsidian <cmd>` subcommands only; the legacy :ObsidianToday-style
+    -- commands are removed in v4.0.
     legacy_commands = false,
-    workspaces = {
-      {
-        name = "my-second-brain",
-        path = vim.env.OBSIDIAN_VAULT or (vim.fn.expand("~") .. "/Workspace/personal/obsidian/my-second-brain"),
-      },
-    },
+    workspaces = { { name = "my-second-brain", path = VAULT } },
 
-    -- Vault notes are named by their literal title (e.g. Budapest.md), not
-    -- zettel-timestamped, so keep that convention for new notes
+    -- render-markdown.nvim already draws checkboxes, bullets and links;
+    -- obsidian's own UI layer on top would render them twice.
+    ui = { enable = false },
+
+    -- Vault notes are named by their literal title (e.g. Budapest.md) rather
+    -- than a zettel timestamp; untitled notes fall back to a zettel id.
     note_id_func = function(title)
       if title and title ~= "" then
         return title
       end
-      -- untitled notes fall back to a zettel-style timestamp id
       return require("obsidian.builtin").zettel_id()
     end,
 
-    -- Daily notes live in the vault root as YYYY-MM-DD.md (Obsidian app default)
+    -- Daily notes live in the vault root as YYYY-MM-DD.md (the Obsidian app default).
     daily_notes = {
       date_format = "YYYY-MM-DD",
       default_tags = { "daily-notes" },
       workdays_only = false,
     },
 
-    -- Mirrors .obsidian/templates.json; the folder is created on first load
+    -- Mirrors .obsidian/templates.json; the folder is created on first load.
     templates = {
       folder = "meta/templates",
       date_format = "DD-MM-YYYY",
       time_format = "HH:mm",
     },
 
-    -- Pasted images (<leader>op, needs pngpaste) go here, relative to vault
-    -- root; snacks.image resolves them for inline preview in kitty
-    attachments = {
-      folder = "attachments",
-    },
+    -- Pasted images (<leader>op, requires pngpaste) go here, relative to the
+    -- vault root; snacks.image resolves them for inline preview in kitty.
+    attachments = { folder = "attachments" },
   },
 }

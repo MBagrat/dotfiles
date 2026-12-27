@@ -1,5 +1,8 @@
--- Toggle one-line <-> multi-line for argument lists, builder chains and
--- annotations
+-- treesj: split or join syntax nodes with treesitter.
+--
+-- Toggles argument lists, builder chains and annotations between one line and
+-- one item per line.
+
 return {
   "Wansmer/treesj",
   keys = {
