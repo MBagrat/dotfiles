@@ -25,6 +25,8 @@ tap 'derailed/k9s',										trusted: true
 tap 'vladimirvivien/oss-tools',							trusted: true
 tap 'oven-sh/bun',									    trusted: true
 tap 'joshmedeski/sesh',									trusted: true
+tap 'manaflow-ai/cmux',									trusted: true
+tap 'stablyai/orca',									trusted: true
 # rubocop:enable Layout/ExtraSpacing
 
 ################################################################################
@@ -36,7 +38,6 @@ tap 'joshmedeski/sesh',									trusted: true
 brew 'tpm'                     # Tmux plugin manager
 brew 'tmux'                    # Terminal multiplexer
 brew 'sesh'                    # Smart tmux session manager
-brew 'tmuxp'                   # Tmux session manager (YAML/JSON layouts)
 brew 'bash'                    # Updated Bash shell
 brew 'thefuck'                 # Command correction tool
 brew 'starship'                # Cross-shell prompt
@@ -84,7 +85,7 @@ brew 'websocat'                # WebSocket client
 brew 'vfkit'                   # Lightweight macOS virtualization framework
 
 # Productivity
-brew 'backlog-md'              # Markdown backlog task manager
+# brew 'backlog-md'              # Markdown backlog task manager
 brew 'just'                    # Command runner
 brew 'mas'                     # Mac App Store CLI
 
@@ -147,9 +148,7 @@ brew 'plantuml'                # Draw UML diagrams
 brew 'chezmoi'                 # Dotfiles manager
 brew 'graphviz'                # Graph visualization
 brew 'grpcurl'                 # gRPC curl-like tool
-brew 'solr@8.11'               # Apache Solr search platform
 brew 'tree-sitter-cli'         # Tree-sitter CLI tool
-brew 'wakatime-cli'            # WakaTime CLI for editor time tracking
 
 ################################################################################
 # DEVOPS & INFRASTRUCTURE
@@ -165,20 +164,18 @@ brew 'pack'                    # Cloud Native Buildpacks CLI
 brew 'ctop'                    # Container metrics viewer
 brew 'dive'                    # Docker image explorer
 brew 'lazydocker'              # Terminal UI for docker
-brew 'qemu'                    # Generic machine emulator
 
 # Kubernetes
-brew 'helm'                    # Kubernetes package manager
-brew 'k9s'                     # Kubernetes TUI
-brew 'kind'                    # Kubernetes in Docker
-brew 'kustomize'               # Kubernetes configuration management
-brew 'kubernetes-cli'          # kubectl CLI
-brew 'minikube'                # Local Kubernetes cluster
+# brew 'k9s'                     # Kubernetes TUI
+# brew 'kind'                    # Kubernetes in Docker
+# brew 'kustomize'               # Kubernetes configuration management
+# kubectl + minikube: official binaries via `kube-up` (no Intel bottles, brew builds from source)
 
 # AI Coding Agent
+brew 'pi-coding-agent' # AI coding agent
 brew 'opencode' # AI coding agent
 brew 'herdr' # Agent multiplexer for the terminal
-brew 'bun' # JavaScript runtime and toolkit
+brew 'oven-sh/bun/bun' # JavaScript runtime and toolkit
 
 ################################################################################
 # JAVA & SPRING ECOSYSTEM
@@ -228,10 +225,10 @@ cask '1password-cli'           # 1Password CLI
 ################################################################################
 # APPLICATIONS - BROWSERS
 ################################################################################
-cask 'arc'                     # Arc browser
+cask 'zen'                     # Zen browser
 cask 'orion'                   # Orion browser
-cask 'librewolf'               # Privacy-focused Firefox fork
 cask 'brave-browser'           # Brave browser
+cask 'search-browser'          # Search, WebKit-based browser
 # cask 'browserosaurus'          # Browser picker
 cask 'firefox' # Mozilla Firefox
 # cask 'google-chrome'           # Google Chrome
@@ -241,7 +238,8 @@ cask 'firefox' # Mozilla Firefox
 ################################################################################
 cask 'iterm2'                  # Terminal emulator
 cask 'kitty'                   # GPU-based terminal emulator
-cask 'wezterm'                 # GPU-accelerated terminal emulator
+cask 'cmux'                    # Ghostty-based terminal for AI coding agents
+cask 'herdr-app' if Hardware::CPU.arm? # Herdr desktop app (Apple Silicon only)
 
 ################################################################################
 # APPLICATIONS - CODE EDITORS & IDEs
@@ -249,15 +247,15 @@ cask 'wezterm'                 # GPU-accelerated terminal emulator
 
 # Modern Editors
 cask 'claude' # Claude AI coding assistant CLI
-cask 'codex'                   # OpenAI Codex CLI
+cask 'stablyai/orca/orca'      # IDE for orchestrating parallel AI coding agents
 cask 'visual-studio-code'      # VS Code
 cask 'zed'                     # High-performance editor
 
 # Java IDEs
-cask 'eclipse-jee'             # Eclipse IDE for Java EE
-cask 'jetbrains-toolbox'       # JetBrains IDE manager
-cask 'netbeans'                # Apache NetBeans
-cask 'springtoolsforeclipse'   # Spring Tools for Eclipse
+# cask 'eclipse-jee'             # Eclipse IDE for Java EE
+cask 'jetbrains-toolbox' # JetBrains IDE manager
+# cask 'netbeans'                # Apache NetBeans
+# cask 'springtoolsforeclipse'   # Spring Tools for Eclipse
 
 # Database Tools
 cask 'dbeaver-community' # Universal database tool
@@ -266,7 +264,7 @@ cask 'dbeaver-community' # Universal database tool
 # APPLICATIONS - DEVELOPMENT PLATFORMS
 ################################################################################
 # cask 'docker-desktop'          # Docker Desktop
-cask 'flutter'                 # Flutter SDK
+cask 'flutter'                   # Flutter SDK (Dart + Flutter tooling for flutter-tools.nvim)
 cask 'homebrew-app'            # BrewUI - Homebrew's official macOS GUI
 cask 'kafkio'                  # Kafka GUI
 cask 'lens'                    # Kubernetes IDE
@@ -293,8 +291,8 @@ cask 'fork' # Git client
 ################################################################################
 cask 'fliqlo'                  # Flip clock screensaver
 cask 'spotify'                 # Music streaming
-cask 'tageditor'               # Audio file tag/metadata editor
-cask 'vlc'                     # Media player
+# cask 'tageditor'               # Audio file tag/metadata editor
+cask 'vlc' # Media player
 # cask 'gimp'                    # Free and open-source image editor
 
 ################################################################################
@@ -309,7 +307,7 @@ cask 'zoom' # Video conferencing
 ################################################################################
 # APPLICATIONS - DESIGN
 ################################################################################
-cask 'figma' # Collaborative design tool
+# cask 'figma' # Collaborative design tool
 
 ################################################################################
 # APPLICATIONS - PRODUCTIVITY & UTILITIES
@@ -318,7 +316,6 @@ cask 'figma' # Collaborative design tool
 # Launcher & Automation
 cask 'alfred' # Productivity launcher
 # cask 'raycast'                 # Command launcher
-cask 'wispr-flow'              # AI voice dictation
 
 # System Utilities
 cask 'appcleaner'              # App uninstaller
@@ -341,7 +338,6 @@ cask 'keka' # File archiver
 cask 'dash'                    # Offline API documentation browser
 cask 'keystore-explorer'       # Keystore/certificate manager
 cask 'visualvm'                # Java profiler
-cask 'wakatime'                # Time tracking
 
 # Productivity Apps
 cask 'obsidian'                # Knowledge base
@@ -426,6 +422,7 @@ mas 'ScreenBrush', id: 1_233_965_871                  # Screen annotation
 mas 'Startup Disk Full Fixer', id: 1_346_655_838      # Free up startup disk space
 
 # Media & Content
+mas 'Amazon Kindle', id: 302_584_613                  # Kindle e-book reader
 mas 'Pixea', id: 1_507_782_672                        # Image viewer
 mas 'Unsplash Wallpapers', id: 1_284_863_847          # Unsplash desktop wallpapers
 
