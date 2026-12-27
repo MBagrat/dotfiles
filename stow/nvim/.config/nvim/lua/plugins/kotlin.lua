@@ -1,49 +1,48 @@
--- Kotlin tooling on top of the LazyVim lang.kotlin extra (treesitter,
--- ktlint, DAP configurations). Spring Boot integration lives in spring.lua.
+-- Kotlin IDE layer on top of the LazyVim `lang.kotlin` extra.
+--
+-- The extra provides treesitter, ktlint and the kotlin-debug-adapter DAP
+-- configurations. Spring Boot integration and the <leader>j run/test keymaps
+-- live in spring.lua.
+--
+-- Indentation: ktlint and IntelliJ use 4 spaces, which is already the global
+-- default in config/options.lua, so no Kotlin-specific override is needed.
 
--- <leader>co mirrors the jdtls organize-imports keymap the java extra
--- provides: kotlin-lsp's source.organizeImports expands wildcard imports
--- into exact ones (per .editorconfig ij_kotlin_name_count settings) and
--- drops unused imports. Known kotlin-lsp gap: packages on IntelliJ's
--- built-in star list (java.util.*, kotlinx.android.synthetic.*) are never
--- expanded — ij_kotlin_packages_to_use_star_imports is ignored as of
--- kotlin-lsp 262.8190.0 — those need a manual fix when ktlint flags them.
-vim.api.nvim_create_autocmd("FileType", {
-  pattern = "kotlin",
-  group = vim.api.nvim_create_augroup("kotlin_organize_imports", { clear = true }),
-  callback = function(ev)
-    vim.keymap.set("n", "<leader>co", function()
-      vim.lsp.buf.code_action({
-        context = { only = { "source.organizeImports" }, diagnostics = {} },
-        apply = true,
-      })
-    end, { buffer = ev.buf, desc = "Organize Imports" })
-  end,
-})
+--- Nearest detekt configuration, walking up from `path`.
+---
+--- Matches a detekt.yml next to the sources, or the Gradle plugin's default
+--- config/detekt/detekt.yml.
+---@param path string File or directory to start from.
+---@return string? config Path to the configuration file, if any.
+local function detekt_config(path)
+  for dir in vim.fs.parents(path) do
+    for _, rel in ipairs({ "detekt.yml", "config/detekt/detekt.yml" }) do
+      local file = vim.fs.joinpath(dir, rel)
+      if vim.uv.fs_stat(file) then
+        return file
+      end
+    end
+  end
+end
 
 return {
-  -- JetBrains' official Kotlin LSP (IntelliJ-based, understands Gradle/Maven
-  -- project models incl. build.gradle.kts): replaces the community
-  -- kotlin_language_server the extra configures, which crashes on
-  -- startup with JDK 25 (IllegalArgumentException: 25.0.3)
+  -- JetBrains' official Kotlin LSP (IntelliJ-based; understands Gradle and
+  -- Maven project models, including build.gradle.kts). It replaces the
+  -- community kotlin_language_server that the extra configures, which is
+  -- archived and crashes on startup with JDK 25 (IllegalArgumentException: 25.0.3).
   {
     "neovim/nvim-lspconfig",
     opts = {
       servers = {
         kotlin_lsp = {
-          -- The default root_markers stop at the *nearest* pom.xml, which in
-          -- a Maven multi-module project is the submodule you happened to
-          -- open — kotlin-lsp then imports just that module and references
-          -- from sibling modules come back empty. Prefer an explicit
-          -- workspace/Gradle root; otherwise climb the contiguous chain of
-          -- pom.xml directories to the aggregator pom.
+          -- The default root_markers stop at the *nearest* pom.xml, which in a
+          -- Maven multi-module project is whichever submodule was opened;
+          -- kotlin-lsp then imports only that module, and references from
+          -- sibling modules come back empty. Prefer an explicit workspace or
+          -- Gradle root; otherwise climb the contiguous chain of pom.xml
+          -- directories to the aggregator pom.
           root_dir = function(bufnr, on_dir)
             local fname = vim.api.nvim_buf_get_name(bufnr)
-            local root = vim.fs.root(fname, {
-              "settings.gradle",
-              "settings.gradle.kts",
-              "workspace.json",
-            })
+            local root = vim.fs.root(fname, { "settings.gradle", "settings.gradle.kts", "workspace.json" })
             if not root then
               for dir in vim.fs.parents(fname) do
                 if vim.uv.fs_stat(vim.fs.joinpath(dir, "pom.xml")) then
@@ -55,48 +54,49 @@ return {
             end
             on_dir(root or vim.fs.root(fname, { "build.gradle", "build.gradle.kts", ".git" }))
           end,
+          -- LazyVim's global <leader>co only appears when the server
+          -- advertises source.organizeImports, which kotlin-lsp does not. The
+          -- server still handles the action: it expands wildcard imports per
+          -- .editorconfig ij_kotlin_name_count and drops unused ones.
+          -- Known gap: IntelliJ's built-in star list (java.util.*,
+          -- kotlinx.android.synthetic.*) is never expanded, because
+          -- ij_kotlin_packages_to_use_star_imports is ignored as of kotlin-lsp
+          -- 262.8190.0. Fix those by hand when ktlint flags them.
+          keys = {
+            {
+              "<leader>co",
+              LazyVim.lsp.action["source.organizeImports"],
+              desc = "Organize Imports",
+              has = "codeAction",
+            },
+          },
         },
         kotlin_language_server = { enabled = false },
       },
     },
   },
 
-  -- The kotlin extra wires dap.adapters.kotlin to the kotlin-debug-adapter
-  -- binary but only ensures ktlint is installed
+  -- The extra wires dap.adapters.kotlin to the kotlin-debug-adapter binary,
+  -- but only ensures ktlint is installed.
   {
     "mason-org/mason.nvim",
     opts = { ensure_installed = { "kotlin-debug-adapter", "detekt" } },
   },
 
-  -- Kotest specs into the neotest UI. Kotlin JUnit tests run via the
-  -- <leader>jT / <leader>jn Gradle filters in spring.lua instead — no
-  -- reliable JUnit adapter exists for Kotlin yet
-  { "codymikol/neotest-kotlin" },
-  {
-    "nvim-neotest/neotest",
-    optional = true,
-    dependencies = { "codymikol/neotest-kotlin" },
-    opts = {
-      adapters = {
-        ["neotest-kotlin"] = {},
-      },
-    },
-  },
-
   -- Two ktlint CLI problems break conform's default stdin invocation:
   --  1. ktlint exits 1 whenever violations it cannot auto-correct remain
-  --     (wildcard imports, max-line-length...), so conform discarded the
-  --     whole format even though the formatted code was fine.
-  --  2. In --stdin mode ktlint prints the result via printf, so a literal
+  --     (wildcard imports, max-line-length…), so conform discarded the whole
+  --     format even though the formatted code was fine.
+  --  2. In --stdin mode ktlint prints the result through printf, so a literal
   --     %s anywhere in the source crashes it mid-write and only a truncated
   --     prefix reaches stdout (MissingFormatArgumentException, ktlint 1.8.0).
-  -- Formatting a temp file in place avoids the printf path entirely — on a
-  -- crash the temp file is left untouched and the buffer stays intact — and
-  -- exit 1 (violations remain) is accepted as success; the violations still
-  -- surface via nvim-lint. The temp file's .conform.* name trips the
-  -- standard:filename rule, which is harmless: not auto-correctable, so it
-  -- never edits the code, and diagnostics come from nvim-lint on the real
-  -- file name.
+  -- Formatting a temp file in place avoids the printf path entirely (after a
+  -- crash the temp file is left untouched and the buffer stays intact), and
+  -- exit code 1 (violations remain) is accepted as success; the violations
+  -- still surface through nvim-lint. The temp file's .conform.* name trips the
+  -- standard:filename rule, which is harmless: the rule is not
+  -- auto-correctable, so it never edits the code, and diagnostics come from
+  -- nvim-lint on the real file name.
   {
     "stevearc/conform.nvim",
     optional = true,
@@ -111,8 +111,10 @@ return {
     },
   },
 
-  -- Surface detekt findings inline (next to ktlint) in projects that carry a
-  -- detekt.yml; nvim-lint appends the buffer path after --input
+  -- Show detekt findings inline (next to ktlint) in projects that have a
+  -- detekt configuration; nvim-lint appends the buffer path after --input.
+  -- linters_by_ft lists are replaced, not extended, across specs, so ktlint
+  -- from the extra is restated alongside detekt.
   {
     "mfussenegger/nvim-lint",
     optional = true,
@@ -121,13 +123,13 @@ return {
       linters = {
         detekt = {
           condition = function(ctx)
-            return vim.fs.find({ "detekt.yml" }, { path = ctx.filename, upward = true })[1] ~= nil
+            return detekt_config(ctx.filename) ~= nil
           end,
           args = {
             "--build-upon-default-config",
             "--config",
             function()
-              return vim.fs.find({ "detekt.yml" }, { path = vim.api.nvim_buf_get_name(0), upward = true })[1]
+              return detekt_config(vim.api.nvim_buf_get_name(0))
             end,
             "--input",
           },
@@ -136,9 +138,19 @@ return {
     },
   },
 
-  -- The extra registers ktlint in both nvim-lint and none-ls, which posts
-  -- every diagnostic twice. Drop the none-ls copy; nvim-lint keeps
-  -- diagnostics and conform keeps formatting.
+  -- Kotest specs in the neotest UI. Kotlin JUnit tests run through the
+  -- <leader>jT / <leader>jn Gradle/Maven filters in spring.lua instead, since
+  -- no reliable JUnit adapter exists for Kotlin yet.
+  {
+    "nvim-neotest/neotest",
+    optional = true,
+    dependencies = { "codymikol/neotest-kotlin" },
+    opts = { adapters = { ["neotest-kotlin"] = {} } },
+  },
+
+  -- The extra registers ktlint in both nvim-lint and none-ls, which reports
+  -- every diagnostic twice. Drop the none-ls copy: nvim-lint keeps the
+  -- diagnostics and conform keeps the formatting.
   {
     "nvimtools/none-ls.nvim",
     optional = true,
