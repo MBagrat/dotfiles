@@ -11,6 +11,7 @@ kitty_graphics = true
 
 [ui]
 status_indicators = "dots"
+sidebar_start_collapsed = true
 
 [ui.toast]
 delivery = "system"
