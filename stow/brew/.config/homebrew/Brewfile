@@ -240,6 +240,7 @@ cask 'iterm2'                  # Terminal emulator
 cask 'kitty'                   # GPU-based terminal emulator
 cask 'cmux'                    # Ghostty-based terminal for AI coding agents
 cask 'herdr-app' if Hardware::CPU.arm? # Herdr desktop app (Apple Silicon only)
+cask 'rex-app'                 # Rex, terminal multiplexer with persistent sessions
 
 ################################################################################
 # APPLICATIONS - CODE EDITORS & IDEs
