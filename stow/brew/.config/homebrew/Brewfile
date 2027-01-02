@@ -384,16 +384,9 @@ cask 'font-sf-mono-nerd-font-ligaturized' # SF Mono Nerd Font Ligaturized
 # APPLICATIONS - QUICK LOOK PLUGINS
 # macOS Quick Look enhancements
 ################################################################################
-cask 'qlcolorcode'             # Syntax highlighting
 cask 'qlmarkdown'              # Markdown preview
-cask 'qlplayground'            # Swift Playground preview
-cask 'qlprettypatch'           # Patch file preview
-cask 'qlstephen'               # Plain text files
 cask 'quicklook-video'         # Video thumbnails
-cask 'quicklook-csv'           # CSV preview
 cask 'syntax-highlight'        # Syntax Highlight
-cask 'quicklookase'            # Adobe ASE preview
-cask 'webpquicklook'           # WebP preview
 
 ################################################################################
 # MAC APP STORE APPLICATIONS
