@@ -124,6 +124,7 @@ brew 'julia' # Julia programming language
 brew 'cmake'                   # Cross-platform build system
 brew 'cocoapods'               # iOS dependency manager
 brew 'xcodegen'                # Generate Xcode projects from YAML
+brew 'xcode-build-server'      # sourcekit-lsp build server for Xcode projects (nvim Swift LSP)
 brew 'composer'                # PHP dependency manager
 brew 'gradle'                  # Java build tool
 brew 'maven'                   # Java project management
